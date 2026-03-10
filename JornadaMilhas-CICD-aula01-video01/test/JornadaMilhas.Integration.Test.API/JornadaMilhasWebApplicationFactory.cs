@@ -2,6 +2,7 @@
 using JornadaMilhas.Dados;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -14,22 +15,27 @@ namespace JornadaMilhas.Integration.Test.API
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
-            // 1. Avisa que é ambiente de TESTE (isso pula as migrações pesadas do Program.cs)
-            builder.UseEnvironment("Testing");
-
-            builder.ConfigureServices(services =>
+            builder.ConfigureTestServices(services =>
             {
-                // 2. Remove a config original (Azure)
-                services.RemoveAll(typeof(DbContextOptions<JornadaMilhasContext>));
+                // 1. Remove a configuração atual do Banco (se houver)
+                var descriptor = services.SingleOrDefault(
+                    d => d.ServiceType == typeof(DbContextOptions<JornadaMilhasContext>));
+                if (descriptor != null) services.Remove(descriptor);
 
-                // 3. Injeta a config de Teste (Localhost ou SQLite)
+                // 2. Força o uso da string que vem do ambiente (GitHub) ou uma fixa de teste
                 services.AddDbContext<JornadaMilhasContext>(options =>
-                    options
-                        .UseLazyLoadingProxies()
-                        .UseSqlServer("Server=localhost,11433;Database=JornadaMilhasV3;User Id=sa;Password=Alura#2024;Encrypt=false;TrustServerCertificate=true;MultipleActiveResultSets=true;"));
-            });
+                {
+                    options.UseSqlServer("Server=127.0.0.1,1433;Database=JornadaMilhas;User Id=sa;Password=SuaSenhaForte123!;TrustServerCertificate=True");
+                });
 
-            base.ConfigureWebHost(builder);
+                // 3. O SEGREDO: Criar o banco e as tabelas
+                var sp = services.BuildServiceProvider();
+                using (var scope = sp.CreateScope())
+                {
+                    var db = scope.ServiceProvider.GetRequiredService<JornadaMilhasContext>();
+                    db.Database.EnsureCreated(); // Cria o banco no container
+                }
+            });
         }
 
         public async Task<HttpClient> GetClientWithAccessTokenAsync()

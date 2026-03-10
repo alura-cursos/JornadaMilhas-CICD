@@ -5,10 +5,9 @@ on:
 
 jobs:
   build:
-    name: Build e Testes com SQL Server
+    name: Build e Testes
     runs-on: ubuntu-latest
 
-    # Declaramos o banco apenas uma vez aqui
     services:
       sqlserver:
         image: mcr.microsoft.com/mssql/server:2022-latest
@@ -35,9 +34,6 @@ jobs:
 
       - name: Testes Integração
         run: dotnet test ./JornadaMilhas-CICD-aula01-video01/test/JornadaMilhas.Integration.Test.API
-        env:
-          # Usando 127.0.0.1 que é o "tiro certeiro" no GitHub Actions
-          ConnectionStrings__DefaultConnection: "Server=127.0.0.1,1433;Database=JornadaMilhas;User Id=sa;Password=SuaSenhaForte123!;TrustServerCertificate=True"
 
       - name: Publicando a API
         run: dotnet publish -c Release -o ./myapp ./JornadaMilhas-CICD-aula01-video01/src/JornadaMilhas.API
