@@ -1,6 +1,7 @@
 ﻿using JornadaMilhas.API.DTO.Auth;
 using JornadaMilhas.Dados;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -28,12 +29,25 @@ namespace JornadaMilhas.Integration.Test.API
                     options.UseSqlServer("Server=127.0.0.1,1433;Database=JornadaMilhas;User Id=sa;Password=SuaSenhaForte123!;TrustServerCertificate=True");
                 });
 
-                // 3. O SEGREDO: Criar o banco e as tabelas
+                /// 3. Garantir um banco limpo, migrado e com o usuário de teste
                 var sp = services.BuildServiceProvider();
                 using (var scope = sp.CreateScope())
                 {
                     var db = scope.ServiceProvider.GetRequiredService<JornadaMilhasContext>();
-                    db.Database.EnsureCreated(); // Cria o banco no container
+                    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+
+                    db.Database.EnsureDeleted();
+                    db.Database.EnsureCreated();
+
+                    // Cria o usuário que o método GetClientWithAccessTokenAsync vai precisar
+                    var identityUser = new IdentityUser
+                    {
+                        UserName = "tester@email.com",
+                        Email = "tester@email.com",
+                        EmailConfirmed = true
+                    };
+
+                    userManager.CreateAsync(identityUser, "Senha123@").GetAwaiter().GetResult();
                 }
             });
         }

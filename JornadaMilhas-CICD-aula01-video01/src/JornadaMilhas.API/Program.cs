@@ -62,22 +62,22 @@ builder.Services.AddCors();
 builder.Services.ConfigureSwaggerBearer();
 
 var app = builder.Build();
+
+// TUDO que mexe no banco deve ficar dentro deste IF
 if (app.Environment.EnvironmentName != "Testing")
 {
-    app.ExecuteMigration(); // Isso está travando tudo!
-    // Outros métodos de seed (usuário padrão, etc)
+    app.ExecuteMigration();
+
+    // Movemos os métodos de Seed para cá!
+    ConfigureDefaultUser(app.Services).GetAwaiter().GetResult();
+    AdicionaRegistrosTabela(app.Services).GetAwaiter().GetResult();
 }
-
-ConfigureDefaultUser(app.Services).GetAwaiter().GetResult();
-
-AdicionaRegistrosTabela(app.Services).GetAwaiter().GetResult();
 
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
 app.UseCors(options =>
 {
     options.AllowAnyOrigin()
