@@ -11,20 +11,20 @@ jobs:
    runs-on: ubuntu-latest
    steps:     
       - name: Setup .NET
-        uses: actions/setup-dotnet@v2
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Checkout do código
-        uses: actions/checkout@v2  
-      - name: Execução do teste de unidade 
+      - name: Checkout do cÃ³digo
+        uses: actions/checkout@v4  
+      - name: ExecuÃ§Ã£o do teste de unidade 
         run: dotnet test ./test/JornadaMilhas.Unit.Test
-      - name: Testes Integração
+      - name: Testes IntegraÃ§Ã£o
         run: dotnet test ./test/JornadaMilhas.Integration.Test.API
       #dotnet publish ./src/JornadaMilhas.API
       - name: Publicando a API
         run: dotnet publish -c Release -o ${{env.DOTNET_ROOT}}/myapp ./src/JornadaMilhas.API
       - name: Upload de artefato para deploy
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: .net-app
           path: ${{env.DOTNET_ROOT}}/myapp
@@ -37,13 +37,13 @@ jobs:
     
     steps:
       - name: Download artifact from build job
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           name: .net-app
       
       - name: Deploy to Azure Web App
         id: deploy-to-webapp
-        uses: azure/webapps-deploy@v2
+        uses: azure/webapps-deploy@v4
         with:
           app-name: 'jornadamilhas-api'
           slot-name: 'Production'
