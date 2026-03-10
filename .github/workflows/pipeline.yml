@@ -2,11 +2,13 @@ name: Pipeline
 on:
   push:
     branches: ["main"]
+
 jobs:
   build:
     name: Build e Testes com SQL Server
     runs-on: ubuntu-latest
 
+    # Declaramos o banco apenas uma vez aqui
     services:
       sqlserver:
         image: mcr.microsoft.com/mssql/server:2022-latest
@@ -15,13 +17,8 @@ jobs:
           ACCEPT_EULA: "Y"
         ports:
           - 1433:1433
-        options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'SuaSenhaForte123!' -Q 'SELECT 1' -C"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
 
-    steps:     
+    steps:
       - name: Checkout do código
         uses: actions/checkout@v4
 
@@ -30,13 +27,17 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Esperar o SQL Server subir
+        run: sleep 20s
+
       - name: Execução do teste de unidade 
         run: dotnet test ./JornadaMilhas-CICD-aula01-video01/test/JornadaMilhas.Unit.Test
 
       - name: Testes Integração
         run: dotnet test ./JornadaMilhas-CICD-aula01-video01/test/JornadaMilhas.Integration.Test.API
         env:
-          ConnectionStrings__DefaultConnection: "Server=localhost;Database=JornadaMilhas;User Id=sa;Password=SuaSenhaForte123!;TrustServerCertificate=True"
+          # Usando 127.0.0.1 que é o "tiro certeiro" no GitHub Actions
+          ConnectionStrings__DefaultConnection: "Server=127.0.0.1,1433;Database=JornadaMilhas;User Id=sa;Password=SuaSenhaForte123!;TrustServerCertificate=True"
 
       - name: Publicando a API
         run: dotnet publish -c Release -o ./myapp ./JornadaMilhas-CICD-aula01-video01/src/JornadaMilhas.API
