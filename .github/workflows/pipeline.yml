@@ -4,11 +4,26 @@ on:
     branches: ["main"]
 jobs:
   build:
-    name: Minha primeira pipeline  
+    name: Build e Testes com SQL Server
     runs-on: ubuntu-latest
+
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          SA_PASSWORD: "SuaSenhaForte123!"
+          ACCEPT_EULA: "Y"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'SuaSenhaForte123!' -Q 'SELECT 1' -C"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:     
       - name: Checkout do código
-        uses: actions/checkout@v4  
+        uses: actions/checkout@v4
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -20,32 +35,8 @@ jobs:
 
       - name: Testes Integração
         run: dotnet test ./JornadaMilhas-CICD-aula01-video01/test/JornadaMilhas.Integration.Test.API
+        env:
+          ConnectionStrings__DefaultConnection: "Server=localhost;Database=JornadaMilhas;User Id=sa;Password=SuaSenhaForte123!;TrustServerCertificate=True"
 
       - name: Publicando a API
-        run: dotnet publish -c Release -o ${{env.DOTNET_ROOT}}/myapp ./JornadaMilhas-CICD-aula01-video01/src/JornadaMilhas.API
-
-      - name: Upload de artefato para deploy
-        uses: actions/upload-artifact@v4
-        with:
-          name: .net-app
-          path: ${{env.DOTNET_ROOT}}/myapp
-
-  deploy:
-    runs-on: ubuntu-latest
-    needs: build
-    environment:
-      name: 'Production'
-    steps:
-      - name: Download artifact from build job
-        uses: actions/download-artifact@v4
-        with:
-          name: .net-app
-      
-      - name: Deploy to Azure Web App
-        id: deploy-to-webapp
-        uses: azure/webapps-deploy@v4
-        with:
-          app-name: 'jornadamilhas-api'
-          slot-name: 'Production'
-          package: .
-          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_F50DF42F4CE1477EACC60CC00B54CE93 }}
+        run: dotnet publish -c Release -o ./myapp ./JornadaMilhas-CICD-aula01-video01/src/JornadaMilhas.API
